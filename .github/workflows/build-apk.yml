@@ -23,6 +23,22 @@ jobs:
           distribution: "temurin"
           java-version: "21"
       - run: make tailscale-debug.apk
+      - name: Sign with own key (only if secrets are set)
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY_B64 }}
+          SIGNING_CERT_PEM: ${{ secrets.SIGNING_CERT_PEM }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ] || [ -z "$SIGNING_CERT_PEM" ]; then
+            echo "::warning::Signing secrets not set, APK keeps the debug signature"
+            exit 0
+          fi
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/key.pk8" "$RUNNER_TEMP/cert.pem"' EXIT
+          printf '%s' "$SIGNING_KEY_B64" | base64 -d > "$RUNNER_TEMP/key.pk8"
+          printf '%s\n' "$SIGNING_CERT_PEM" > "$RUNNER_TEMP/cert.pem"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          "$APKSIGNER" sign --key "$RUNNER_TEMP/key.pk8" --cert "$RUNNER_TEMP/cert.pem" tailscale-debug.apk
+          "$APKSIGNER" verify --print-certs tailscale-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: tailscale-tr-debug
