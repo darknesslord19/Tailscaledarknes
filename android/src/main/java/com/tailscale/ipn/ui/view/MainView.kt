@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.theme.AppearanceStore
 import com.tailscale.ipn.ui.components.BottomBar
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilterChip
@@ -170,6 +171,11 @@ fun MainView(
         // TV keeps the compact header, which is built for D-pad focus.
         if (!isAndroidTV()) {
           ConnectionCard(
+              style = AppearanceStore.cardStyle,
+              deviceName = netmap?.SelfNode?.displayName,
+              // This device is not listed in Peers, so it is counted separately.
+              onlineCount = (netmap?.Peers?.count { it.Online == true } ?: 0) + 1,
+              deviceCount = (netmap?.Peers?.size ?: 0) + 1,
               state = stateStr,
               tailnet = user?.NetworkProfile?.tailnetNameForDisplay(),
               isOn = isOn,

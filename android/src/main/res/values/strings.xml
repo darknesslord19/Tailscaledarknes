@@ -455,4 +455,11 @@
     <string name="accent_earth">Earth</string>
     <string name="accent_cyber">Cyber</string>
     <string name="accent_aurora">Aurora</string>
+    <string name="appearance_open">Theme and appearance</string>
+    <string name="card_style_title">Connection card</string>
+    <string name="card_style_strip">Connection strip</string>
+    <string name="card_style_pass">Identity card</string>
+    <string name="card_style_classic">Large card</string>
+    <string name="this_device_address">This device\'s address</string>
+    <string name="devices_online_count">%1$d / %2$d online</string>
 </resources>

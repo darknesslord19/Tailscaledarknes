@@ -383,4 +383,11 @@
     <string name="accent_earth">Toprak</string>
     <string name="accent_cyber">Siber</string>
     <string name="accent_aurora">Kuzey ışığı</string>
+    <string name="appearance_open">Tema ve görünüm</string>
+    <string name="card_style_title">Bağlantı kartı</string>
+    <string name="card_style_strip">Bağlantı şeridi</string>
+    <string name="card_style_pass">Bağlantı kimlik kartı</string>
+    <string name="card_style_classic">Büyük kart</string>
+    <string name="this_device_address">Bu cihazın adresi</string>
+    <string name="devices_online_count">%1$d / %2$d çevrimiçi</string>
 </resources>

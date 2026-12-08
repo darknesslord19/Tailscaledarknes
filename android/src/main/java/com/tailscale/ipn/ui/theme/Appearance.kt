@@ -17,6 +17,13 @@ enum class ThemeMode(@StringRes val label: Int) {
   DARK(R.string.theme_mode_dark),
 }
 
+/** Layout of the connection area on the main screen. */
+enum class CardStyle(@StringRes val label: Int) {
+  STRIP(R.string.card_style_strip),
+  PASS(R.string.card_style_pass),
+  CLASSIC(R.string.card_style_classic),
+}
+
 enum class AccentColor(@StringRes val label: Int, val color: Color) {
   PETROL(R.string.accent_petrol, Color(0xFF0B6E7A)),
   PURPLE(R.string.accent_purple, Color(0xFF8E5CC8)),
@@ -54,6 +61,7 @@ object AppearanceStore {
   private const val PREFS = "appearance"
   private const val KEY_MODE = "mode"
   private const val KEY_ACCENT = "accent"
+  private const val KEY_CARD = "card_style"
   private var loaded = false
 
   var mode by mutableStateOf(ThemeMode.SYSTEM)
@@ -62,12 +70,17 @@ object AppearanceStore {
   var accent by mutableStateOf(AccentColor.PETROL)
     private set
 
+  var cardStyle by mutableStateOf(CardStyle.STRIP)
+    private set
+
   fun load(context: Context) {
     if (loaded) return
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     mode = ThemeMode.entries.firstOrNull { it.name == prefs.getString(KEY_MODE, null) } ?: mode
     accent =
         AccentColor.entries.firstOrNull { it.name == prefs.getString(KEY_ACCENT, null) } ?: accent
+    cardStyle =
+        CardStyle.entries.firstOrNull { it.name == prefs.getString(KEY_CARD, null) } ?: cardStyle
     loaded = true
   }
 
@@ -86,6 +99,15 @@ object AppearanceStore {
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .edit()
         .putString(KEY_ACCENT, value.name)
+        .apply()
+  }
+
+  fun setCardStyle(context: Context, value: CardStyle) {
+    cardStyle = value
+    context
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY_CARD, value.name)
         .apply()
   }
 }

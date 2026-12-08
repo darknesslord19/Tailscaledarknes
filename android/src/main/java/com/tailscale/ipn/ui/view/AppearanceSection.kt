@@ -3,6 +3,18 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.theme.CardStyle
+import com.tailscale.ipn.ui.components.ListItemText
+import com.tailscale.ipn.ui.components.CardGroup
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,8 +49,41 @@ import com.tailscale.ipn.ui.theme.AccentColor
 import com.tailscale.ipn.ui.theme.AppearanceStore
 import com.tailscale.ipn.ui.theme.ThemeMode
 
+/** Settings row that opens the appearance options in a bottom sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceSection() {
+  var showSheet by rememberSaveable { mutableStateOf(false) }
+
+  SectionTitle(stringResource(R.string.theme_mode_title))
+  CardGroup {
+    ListItemText(
+        R.string.appearance_open,
+        subtitle =
+            listOf(
+                    stringResource(AppearanceStore.mode.label),
+                    stringResource(AppearanceStore.accent.label),
+                    stringResource(AppearanceStore.cardStyle.label),
+                )
+                .joinToString(" · "),
+        onClick = { showSheet = true },
+    )
+  }
+  Spacer(Modifier.size(16.dp))
+
+  if (showSheet) {
+    ModalBottomSheet(
+        onDismissRequest = { showSheet = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) { AppearanceOptions() }
+    }
+  }
+}
+
+@Composable
+private fun AppearanceOptions() {
   val context = LocalContext.current
   // Monet colors come from the wallpaper and only exist on Android 12 and later.
   val accents =
@@ -57,6 +102,21 @@ fun AppearanceSection() {
           selected = AppearanceStore.mode == mode,
           modifier = Modifier.weight(1f),
           onClick = { AppearanceStore.setMode(context, mode) },
+      )
+    }
+  }
+
+  SectionTitle(stringResource(R.string.card_style_title))
+  Column(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    CardStyle.entries.forEach { style ->
+      Choice(
+          label = stringResource(style.label),
+          selected = AppearanceStore.cardStyle == style,
+          modifier = Modifier.fillMaxWidth(),
+          onClick = { AppearanceStore.setCardStyle(context, style) },
       )
     }
   }
