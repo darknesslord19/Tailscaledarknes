@@ -19,9 +19,11 @@ fun ListItemSwitch(
     isOn: Boolean,
     enabled: Boolean = true,
     onToggle: (Boolean) -> Unit = {},
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
   ListItem(
       colors = MaterialTheme.colorScheme.listItem,
+      leadingContent = leadingContent,
       headlineContent = {
         Text(
             title ?: stringResource(titleRes),

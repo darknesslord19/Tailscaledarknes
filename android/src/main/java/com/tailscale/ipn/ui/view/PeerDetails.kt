@@ -3,6 +3,21 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.DisplayAddress
+import com.tailscale.ipn.ui.components.TextBadge
+import com.tailscale.ipn.ui.components.SectionTitle
+import com.tailscale.ipn.ui.components.IconBadge
+import com.tailscale.ipn.ui.components.CardGroup
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -46,7 +61,6 @@ import com.tailscale.ipn.ui.theme.listItem
 import com.tailscale.ipn.ui.theme.short
 import com.tailscale.ipn.ui.util.AndroidTVUtil.isAndroidTV
 import com.tailscale.ipn.ui.util.Lists
-import com.tailscale.ipn.ui.util.itemsWithDividers
 import com.tailscale.ipn.ui.viewModel.PeerDetailsViewModel
 import com.tailscale.ipn.ui.viewModel.PeerDetailsViewModelFactory
 import com.tailscale.ipn.ui.viewModel.PingViewModel
@@ -102,7 +116,7 @@ fun PeerDetailsView(
 }
 
 @Composable
-private fun AddressRow(address: String, type: String, isTv: Boolean) {
+private fun AddressRow(display: DisplayAddress, isTv: Boolean) {
   val localClipboardManager = LocalClipboardManager.current
 
   // Android TV doesn't have a clipboard, nor any way to use the values, so visible only.
@@ -110,18 +124,28 @@ private fun AddressRow(address: String, type: String, isTv: Boolean) {
       if (isTv) {
         Modifier.focusable(false)
       } else {
-        Modifier.clickable { localClipboardManager.setText(AnnotatedString(address)) }
+        Modifier.clickable { localClipboardManager.setText(AnnotatedString(display.address)) }
       }
 
   ListItem(
       modifier = modifier,
       colors = MaterialTheme.colorScheme.listItem,
-      headlineContent = { Text(text = address) },
-      supportingContent = { Text(text = type) },
+      leadingContent = {
+        when (display.type) {
+          DisplayAddress.addrType.V4 -> TextBadge("v4")
+          DisplayAddress.addrType.V6 -> TextBadge("v6")
+          DisplayAddress.addrType.MagicDNS -> IconBadge(R.drawable.globe)
+        }
+      },
+      overlineContent = { Text(text = display.typeString) },
+      headlineContent = { Text(text = display.address) },
       trailingContent = {
         // TODO: there is some overlap with other uses of clipboard, DRY
         if (!isTv) {
-          Icon(painter = painterResource(id = R.drawable.clipboard), null)
+          Icon(
+              painter = painterResource(id = R.drawable.clipboard),
+              contentDescription = stringResource(R.string.copy),
+          )
         }
       },
   )
@@ -131,9 +155,107 @@ private fun AddressRow(address: String, type: String, isTv: Boolean) {
 private fun ValueRow(title: String, value: String) {
   ListItem(
       colors = MaterialTheme.colorScheme.listItem,
+      leadingContent = { IconBadge(R.drawable.info) },
       headlineContent = { Text(text = title) },
       supportingContent = { Text(text = value) },
   )
+}
+
+/** Name, connection state and the two main actions for the device. */
+@Composable
+private fun DeviceCard(state: PeerDetailsUIState, startPing: () -> Unit, togglePin: () -> Unit) {
+  val isAndroid = state.node.Hostinfo.OS.equals("android", ignoreCase = true)
+  val statusColor = state.node.connectedColor(state.netmap)
+
+  Column(
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 8.dp)
+              .clip(MaterialTheme.shapes.extraLarge)
+              .background(MaterialTheme.colorScheme.surface)
+              .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+              .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+  ) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Box(
+          modifier =
+              Modifier.size(64.dp)
+                  .clip(MaterialTheme.shapes.large)
+                  .background(MaterialTheme.colorScheme.primary),
+          contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+            painter =
+                painterResource(if (isAndroid) R.drawable.android else R.drawable.computer),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(32.dp),
+        )
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = state.node.displayName,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(
+            modifier =
+                Modifier.clip(CircleShape)
+                    .background(statusColor.copy(alpha = 0.18f))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Box(Modifier.size(8.dp).background(statusColor, CircleShape))
+          Text(
+              text = stringResource(id = state.node.connectedStrRes(state.netmap)),
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+      }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      ActionButton(
+          icon = R.drawable.sensors_24,
+          label = stringResource(R.string.ping),
+          modifier = Modifier.weight(1f),
+          onClick = startPing,
+      )
+      ActionButton(
+          icon = if (state.isPinned) R.drawable.unpin_24 else R.drawable.pin_24,
+          label = stringResource(if (state.isPinned) R.string.unpin_short else R.string.pin_short),
+          modifier = Modifier.weight(1f),
+          enabled = !state.isWriting,
+          onClick = togglePin,
+      )
+    }
+  }
+}
+
+@Composable
+private fun ActionButton(
+    @DrawableRes icon: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+  FilledTonalButton(
+      onClick = onClick,
+      enabled = enabled,
+      modifier = modifier.heightIn(min = 48.dp),
+      shape = MaterialTheme.shapes.large,
+  ) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(label, fontWeight = FontWeight.Bold)
+  }
 }
 
 private data class PeerDetailsUIState(
@@ -153,7 +275,9 @@ private fun PeerDetailsScreen(
 ) {
   Scaffold(
       topBar = {
-        Header(
+        if (!isTv) {
+          Header(titleRes = R.string.device_details_title, onBack = onBack, isTv = false)
+        } else Header(
             title = {
               Column {
                 Text(
@@ -208,18 +332,29 @@ private fun PeerDetailsScreen(
     LazyColumn(
         modifier = Modifier.padding(innerPadding),
     ) {
+      if (!isTv) {
+        item(key = "device") { DeviceCard(state, startPing, togglePin) }
+      }
+
       item(key = "tailscaleAddresses") {
-        Lists.MutedHeader(stringResource(R.string.tailscale_addresses))
+        SectionTitle(stringResource(R.string.tailscale_addresses))
+        CardGroup {
+          state.node.displayAddresses.forEachIndexed { index, display ->
+            if (index > 0) Lists.ItemDivider()
+            AddressRow(display = display, isTv = isTv)
+          }
+        }
       }
 
-      itemsWithDividers(state.node.displayAddresses, key = { it.address }) { display ->
-        AddressRow(address = display.address, type = display.typeString, isTv = isTv)
-      }
-
-      item(key = "infoDivider") { Lists.SectionDivider() }
-
-      itemsWithDividers(state.node.info, key = { "info_${it.titleRes}" }) { info ->
-        ValueRow(title = stringResource(id = info.titleRes), value = info.value.getString())
+      item(key = "info") {
+        SectionTitle(stringResource(R.string.section_details))
+        CardGroup {
+          state.node.info.forEachIndexed { index, info ->
+            if (index > 0) Lists.ItemDivider()
+            ValueRow(title = stringResource(id = info.titleRes), value = info.value.getString())
+          }
+        }
+        Spacer(Modifier.height(16.dp))
       }
     }
   }

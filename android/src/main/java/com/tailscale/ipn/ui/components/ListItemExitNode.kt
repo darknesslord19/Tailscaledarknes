@@ -3,6 +3,8 @@
 
 package com.tailscale.ipn.ui.components
 
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,9 @@ fun ListItemExitNode(
     forcedExitNodeId: String?,
     isRunningExitNode: Boolean,
     setExitNode: (ExitNode) -> Unit,
+    radio: Boolean = false,
+    subtitle: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
   val online by node.online.collectAsState()
   val enabled = online && !isRunningExitNode && forcedExitNodeId == null
@@ -37,21 +42,27 @@ fun ListItemExitNode(
     ListItem(
         modifier = Modifier.clickable(enabled = enabled) { setExitNode(node) },
         colors =
-            if (online && !isRunningExitNode) MaterialTheme.colorScheme.listItem
-            else MaterialTheme.colorScheme.disabledListItem,
+            when {
+              radio && node.selected ->
+                  ListItemDefaults.colors(
+                      containerColor = MaterialTheme.colorScheme.primaryContainer
+                  )
+              online && !isRunningExitNode -> MaterialTheme.colorScheme.listItem
+              else -> MaterialTheme.colorScheme.disabledListItem
+            },
+        leadingContent = leadingContent,
         headlineContent = {
           Text(node.city.ifEmpty { node.label }, style = MaterialTheme.typography.bodyMedium)
         },
         supportingContent = {
-          if (!online)
-              Text(
-                  stringResource(R.string.offline),
-                  style = MaterialTheme.typography.bodyMedium,
-              )
+          val text = if (!online) stringResource(R.string.offline) else subtitle
+          text?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         },
         trailingContent = {
           Row {
-            if (node.selected) {
+            if (radio) {
+              RadioButton(selected = node.selected, onClick = null, enabled = enabled)
+            } else if (node.selected) {
               Icon(Icons.Outlined.Check, null)
             }
           }

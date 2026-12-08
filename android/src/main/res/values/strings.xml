@@ -462,4 +462,12 @@
     <string name="card_style_classic">Large card</string>
     <string name="this_device_address">This device\'s address</string>
     <string name="devices_online_count">%1$d / %2$d online</string>
+    <string name="device_details_title">Device details</string>
+    <string name="pin_short">Pin</string>
+    <string name="unpin_short">Unpin</string>
+    <string name="section_details">Details</string>
+    <string name="section_this_device">This device</string>
+    <string name="section_services">Services</string>
+    <string name="section_local_network">Local network</string>
+    <string name="exit_node_none_subtitle">Connect to the internet directly</string>
 </resources>

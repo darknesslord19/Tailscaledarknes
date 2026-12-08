@@ -3,6 +3,12 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.components.SectionTitle
+import com.tailscale.ipn.ui.components.IconBadge
+import com.tailscale.ipn.ui.components.CardGroup
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -38,7 +44,6 @@ import com.tailscale.ipn.ui.theme.listItem
 import com.tailscale.ipn.ui.util.AndroidTVUtil
 import com.tailscale.ipn.ui.util.Lists
 import com.tailscale.ipn.ui.util.LoadingIndicator
-import com.tailscale.ipn.ui.util.itemsWithDividers
 import com.tailscale.ipn.ui.viewModel.ExitNodePickerNav
 import com.tailscale.ipn.ui.viewModel.ExitNodePickerViewModel
 import com.tailscale.ipn.ui.viewModel.ExitNodePickerViewModelFactory
@@ -136,6 +141,7 @@ private fun MullvadItem(
   Box {
     ListItem(
         modifier = Modifier.clickable { onNavigateToMullvad() },
+        leadingContent = { IconBadge(R.drawable.globe) },
         headlineContent = {
           Text(
               stringResource(R.string.mullvad_exit_nodes),
@@ -162,6 +168,7 @@ private fun MullvadInfoItem(onNavigateToMullvadInfo: () -> Unit) {
   Box {
     ListItem(
         modifier = Modifier.clickable { onNavigateToMullvadInfo() },
+        leadingContent = { IconBadge(R.drawable.globe) },
         headlineContent = {
           Text(
               stringResource(R.string.mullvad_exit_nodes),
@@ -194,6 +201,7 @@ private fun RunAsExitNodeItem(
         colors =
             if (!anyActive) MaterialTheme.colorScheme.listItem
             else MaterialTheme.colorScheme.disabledListItem,
+        leadingContent = { IconBadge(R.drawable.redo_24px) },
         headlineContent = {
           Text(
               stringResource(id = R.string.run_as_exit_node),
@@ -243,77 +251,94 @@ private fun ExitNodePickerScreen(
       }
   ) { innerPadding ->
     LazyColumn(modifier = Modifier.padding(innerPadding)) {
-      item(key = "header") {
-        if (state.forcedExitNodeId != null) {
-          val text =
-              state.managedByOrganization?.let {
-                stringResource(R.string.exit_node_mdm_orgname, it)
-              } ?: stringResource(R.string.exit_node_mdm)
-          Text(
-              text = text,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-          )
-        } else {
-          ListItemExitNode(
-              node =
-                  ExitNode(
-                      label = stringResource(R.string.none),
-                      online = MutableStateFlow(true),
-                      selected = !state.anyActive,
-                  ),
-              forcedExitNodeId = state.forcedExitNodeId,
-              isRunningExitNode = state.isRunningExitNode,
-              setExitNode = setExitNode,
-          )
-        }
-        if (state.showRunAsExitNode) {
-          Lists.ItemDivider()
-          RunAsExitNodeItem(
-              onNavigateToRunAsExitNode = nav.onNavigateToRunAsExitNode,
-              isRunningExitNode = state.isRunningExitNode,
-              anyActive = state.anyActive,
-          )
+      item(key = "choices") {
+        CardGroup {
+          if (state.forcedExitNodeId != null) {
+            val text =
+                state.managedByOrganization?.let {
+                  stringResource(R.string.exit_node_mdm_orgname, it)
+                } ?: stringResource(R.string.exit_node_mdm)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+          } else {
+            ListItemExitNode(
+                node =
+                    ExitNode(
+                        label = stringResource(R.string.none),
+                        online = MutableStateFlow(true),
+                        selected = !state.anyActive,
+                    ),
+                forcedExitNodeId = state.forcedExitNodeId,
+                isRunningExitNode = state.isRunningExitNode,
+                setExitNode = setExitNode,
+                radio = true,
+                subtitle = stringResource(R.string.exit_node_none_subtitle),
+                leadingContent = { IconBadge(R.drawable.arrow_right_alt_24px) },
+            )
+          }
+          state.tailnetExitNodes.forEach { node ->
+            key(node.id) {
+              Lists.ItemDivider()
+              ListItemExitNode(
+                  node = node,
+                  forcedExitNodeId = state.forcedExitNodeId,
+                  isRunningExitNode = state.isRunningExitNode,
+                  setExitNode = setExitNode,
+                  radio = true,
+                  leadingContent = { IconBadge(R.drawable.computer) },
+              )
+            }
+          }
         }
       }
 
-      item(key = "divider1") { Lists.SectionDivider() }
-
-      itemsWithDividers(state.tailnetExitNodes, key = { it.id!! }) { node ->
-        ListItemExitNode(
-            node = node,
-            forcedExitNodeId = state.forcedExitNodeId,
-            isRunningExitNode = state.isRunningExitNode,
-            setExitNode = setExitNode,
-        )
+      if (state.showRunAsExitNode) {
+        item(key = "this_device") {
+          SectionTitle(stringResource(R.string.section_this_device))
+          CardGroup {
+            RunAsExitNodeItem(
+                onNavigateToRunAsExitNode = nav.onNavigateToRunAsExitNode,
+                isRunningExitNode = state.isRunningExitNode,
+                anyActive = state.anyActive,
+            )
+          }
+        }
       }
 
       if (state.mullvadExitNodeCount > 0) {
         item(key = "mullvad") {
-          Lists.SectionDivider()
-          MullvadItem(
-              onNavigateToMullvad = nav.onNavigateToMullvad,
-              count = state.mullvadExitNodesByCountryCode.size,
-              selected = state.mullvadExitNodesByCountryCode.selected,
-          )
+          SectionTitle(stringResource(R.string.section_services))
+          CardGroup {
+            MullvadItem(
+                onNavigateToMullvad = nav.onNavigateToMullvad,
+                count = state.mullvadExitNodesByCountryCode.size,
+                selected = state.mullvadExitNodesByCountryCode.selected,
+            )
+          }
         }
       } else if (state.shouldShowMullvadInfo) {
         item(key = "mullvad_info") {
-          Lists.SectionDivider()
-          MullvadInfoItem(onNavigateToMullvadInfo = nav.onNavigateToMullvadInfo)
+          SectionTitle(stringResource(R.string.section_services))
+          CardGroup { MullvadInfoItem(onNavigateToMullvadInfo = nav.onNavigateToMullvadInfo) }
         }
       }
 
       if (state.showLanAccess) {
         item(key = "allowLANAccess") {
-          Lists.SectionDivider()
-
-          ListItemSwitch(
-              R.string.allow_lan_access,
-              isOn = state.allowLanAccess,
-              onToggle = toggleAllowLANAccess,
-          )
+          SectionTitle(stringResource(R.string.section_local_network))
+          CardGroup {
+            ListItemSwitch(
+                R.string.allow_lan_access,
+                isOn = state.allowLanAccess,
+                onToggle = toggleAllowLANAccess,
+                leadingContent = { IconBadge(R.drawable.link) },
+            )
+          }
+          Spacer(Modifier.height(16.dp))
         }
       }
     }

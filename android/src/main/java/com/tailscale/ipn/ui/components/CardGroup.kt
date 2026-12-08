@@ -3,6 +3,11 @@
 
 package com.tailscale.ipn.ui.components
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -63,5 +68,30 @@ fun BottomBar(isHome: Boolean, onHome: () -> Unit, onSettings: () -> Unit) {
         icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
         label = { Text(stringResource(R.string.settings_title)) },
     )
+  }
+}
+
+/** Tinted square that leads a card row, holding an icon. */
+@Composable
+fun IconBadge(@DrawableRes icon: Int) {
+  Badge { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp)) }
+}
+
+/** Tinted square that leads a card row, holding a very short label. */
+@Composable
+fun TextBadge(text: String) {
+  Badge { Text(text, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun Badge(content: @Composable () -> Unit) {
+  Box(
+      modifier =
+          Modifier.size(42.dp)
+              .clip(MaterialTheme.shapes.medium)
+              .background(MaterialTheme.colorScheme.primaryContainer),
+      contentAlignment = Alignment.Center,
+  ) {
+    content()
   }
 }
