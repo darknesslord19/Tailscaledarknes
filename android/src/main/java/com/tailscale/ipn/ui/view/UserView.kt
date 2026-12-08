@@ -3,6 +3,8 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +52,7 @@ fun UserView(
     colors: ListItemColors = ListItemDefaults.colors(),
     actionState: UserActionState = UserActionState.NONE,
 ) {
+  NamePrivacy.load(LocalContext.current)
   Box {
     var modifier: Modifier = Modifier
     onClick?.let { modifier = modifier.clickable { it() } }
@@ -63,7 +66,10 @@ fun UserView(
           leadingContent = { Avatar(profile = profile, isTv = isTv, size = 36) },
           headlineContent = {
             AutoResizingText(
-                text = profile.UserProfile.LoginName,
+                text =
+                    NamePrivacy.display(profile.UserProfile.LoginName).ifEmpty {
+                      stringResource(R.string.accounts)
+                    },
                 style = MaterialTheme.typography.titleMedium.short,
                 minFontSize = MaterialTheme.typography.minTextSize,
                 overflow = TextOverflow.Ellipsis,
@@ -72,7 +78,10 @@ fun UserView(
           supportingContent = {
             Column {
               AutoResizingText(
-                  text = profile.NetworkProfile?.tailnetNameForDisplay() ?: "",
+                  text =
+                      NamePrivacy.display(
+                          profile.NetworkProfile?.tailnetNameForDisplay() ?: ""
+                      ),
                   style = MaterialTheme.typography.bodyMedium.short,
                   minFontSize = MaterialTheme.typography.minTextSize,
                   overflow = TextOverflow.Ellipsis,

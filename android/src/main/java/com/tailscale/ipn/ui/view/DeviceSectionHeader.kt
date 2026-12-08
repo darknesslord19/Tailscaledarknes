@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,20 +33,20 @@ import androidx.compose.ui.unit.dp
 import com.tailscale.ipn.R
 import com.tailscale.ipn.ui.Links
 
-/** Section title with star, show/hide and clean-up controls. */
+/** Section title with show/hide, name privacy and clean-up controls. */
 @Composable
 fun DeviceSectionHeader(
     title: String,
     count: Int,
-    starred: Boolean,
     collapsed: Boolean,
-    onToggleStar: () -> Unit,
     onToggleCollapsed: () -> Unit,
     offlineCount: Int,
     onHideOffline: () -> Unit,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
+  var showNameDialog by remember { mutableStateOf(false) }
   val uriHandler = LocalUriHandler.current
+  if (showNameDialog) NamePrivacyDialog(onDismiss = { showNameDialog = false })
 
   Row(
       modifier =
@@ -64,14 +62,6 @@ fun DeviceSectionHeader(
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.weight(1f),
     )
-    IconButton(onClick = onToggleStar) {
-      Icon(
-          Icons.Filled.Star,
-          contentDescription =
-              stringResource(if (starred) R.string.unstar_section else R.string.star_section),
-          tint = if (starred) Color(0xFFFFC107) else MaterialTheme.colorScheme.outline,
-      )
-    }
     IconButton(onClick = onToggleCollapsed) {
       Icon(
           if (collapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
@@ -84,6 +74,13 @@ fun DeviceSectionHeader(
         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
       }
       DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.name_privacy_title)) },
+            onClick = {
+              menuOpen = false
+              showNameDialog = true
+            },
+        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.hide_offline_devices, offlineCount)) },
             enabled = offlineCount > 0,

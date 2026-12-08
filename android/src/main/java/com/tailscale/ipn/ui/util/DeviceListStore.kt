@@ -14,13 +14,9 @@ import androidx.compose.runtime.setValue
  */
 object DeviceListStore {
   private const val PREFS = "device_list"
-  private const val STARRED = "starred_sections"
   private const val COLLAPSED = "collapsed_sections"
   private const val HIDDEN = "hidden_devices"
   private var loaded = false
-
-  var starred by mutableStateOf(emptySet<String>())
-    private set
 
   var collapsed by mutableStateOf(emptySet<String>())
     private set
@@ -31,15 +27,9 @@ object DeviceListStore {
   fun load(context: Context) {
     if (loaded) return
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    starred = prefs.getStringSet(STARRED, null)?.toSet() ?: emptySet()
     collapsed = prefs.getStringSet(COLLAPSED, null)?.toSet() ?: emptySet()
     hidden = prefs.getStringSet(HIDDEN, null)?.toSet() ?: emptySet()
     loaded = true
-  }
-
-  fun toggleStar(context: Context, section: String) {
-    starred = if (section in starred) starred - section else starred + section
-    save(context, STARRED, starred)
   }
 
   fun toggleCollapsed(context: Context, section: String) {

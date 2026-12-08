@@ -470,8 +470,6 @@
     <string name="section_services">Services</string>
     <string name="section_local_network">Local network</string>
     <string name="exit_node_none_subtitle">Connect to the internet directly</string>
-    <string name="star_section">Star section</string>
-    <string name="unstar_section">Remove star</string>
     <string name="show_section">Show devices</string>
     <string name="hide_section">Hide devices</string>
     <string name="more_options">More options</string>
@@ -479,4 +477,11 @@
     <string name="delete_in_admin_console">Delete in admin console</string>
     <string name="hide_from_list">Remove from list</string>
     <string name="restore_hidden_devices">Restore (%1$d)</string>
+    <string name="name_privacy_title">Hide my name</string>
+    <string name="name_mode_normal">Show real name</string>
+    <string name="name_mode_masked">Mask with stars</string>
+    <string name="name_mode_hidden">Hide completely</string>
+    <string name="name_mode_custom">Use a made-up name</string>
+    <string name="fake_name_label">Name to show</string>
+    <string name="devices_section_title">Devices</string>
 </resources>

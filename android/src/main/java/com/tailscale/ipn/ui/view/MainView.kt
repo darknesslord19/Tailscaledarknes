@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
+import com.tailscale.ipn.ui.util.NameMode
 import com.tailscale.ipn.ui.util.DeviceListStore
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.AssistChip
@@ -143,6 +145,7 @@ fun MainView(
 ) {
   val currentPingDevice by viewModel.pingViewModel.peer.collectAsState()
   val healthIcon by viewModel.healthIcon.collectAsState()
+  NamePrivacy.load(LocalContext.current)
 
   LoadingIndicator.Wrap {
     Scaffold(
@@ -180,7 +183,7 @@ fun MainView(
               onlineCount = (netmap?.Peers?.count { it.Online == true } ?: 0) + 1,
               deviceCount = (netmap?.Peers?.size ?: 0) + 1,
               state = stateStr,
-              tailnet = user?.NetworkProfile?.tailnetNameForDisplay(),
+              tailnet = user?.NetworkProfile?.tailnetNameForDisplay()?.let { NamePrivacy.display(it) },
               isOn = isOn,
               enabled = !disableToggle.value && !isToggleInProgress,
               address =
@@ -226,7 +229,7 @@ fun MainView(
             headlineContent = {
               user?.NetworkProfile?.tailnetNameForDisplay()?.let { domain ->
                 AutoResizingText(
-                    text = domain,
+                    text = NamePrivacy.display(domain),
                     style = MaterialTheme.typography.titleMedium.short,
                     minFontSize = MaterialTheme.typography.minTextSize,
                     overflow = TextOverflow.Ellipsis,
@@ -635,7 +638,7 @@ fun ConnectView(
               buildAnnotatedString {
                 append(stringResource(id = R.string.connect_to_tailnet_prefix))
                 pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                append(user.NetworkProfile?.tailnetNameForDisplay() ?: "")
+                append(NamePrivacy.display(user.NetworkProfile?.tailnetNameForDisplay() ?: ""))
                 pop()
                 append(stringResource(id = R.string.connect_to_tailnet_suffix))
               },
@@ -739,6 +742,7 @@ fun PeerList(
   val context = LocalContext.current
   val uriHandler = LocalUriHandler.current
   DeviceListStore.load(context)
+  NamePrivacy.load(context)
   val focusManager = LocalFocusManager.current
   val peerList by viewModel.peers.collectAsState()
   val searchTermStr by viewModel.searchTerm.collectAsState()
@@ -818,7 +822,6 @@ fun PeerList(
             )
           }
           .filter { it.nodes.isNotEmpty() }
-          .sortedByDescending { it.isFavorite || it.id.toString() in DeviceListStore.starred }
   val hiddenCount =
       netmapPeers.count { it.Online != true && it.StableID in DeviceListStore.hidden }
 
@@ -937,12 +940,23 @@ fun PeerList(
         } else {
           stickyHeader(key = "section_$sectionId") {
             val offline = peerSet.nodes.filter { !it.connectedOrSelfNode(netmap) }
+            // The pinned section has a fixed title; the others are people's names. A made-up
+            // name applies to the user's own section, other people's names are masked.
+            val realTitle = peerSet.sectionTitle()
+            val title =
+                when {
+                  peerSet.isFavorite -> realTitle
+                  NamePrivacy.mode == NameMode.CUSTOM && peerSet.id != self?.User ->
+                      NamePrivacy.mask(realTitle)
+                  else ->
+                      NamePrivacy.display(realTitle).ifEmpty {
+                        stringResource(R.string.devices_section_title)
+                      }
+                }
             DeviceSectionHeader(
-                title = peerSet.sectionTitle(),
+                title = title,
                 count = peerSet.nodes.size,
-                starred = sectionId in DeviceListStore.starred,
                 collapsed = collapsed,
-                onToggleStar = { DeviceListStore.toggleStar(context, sectionId) },
                 onToggleCollapsed = { DeviceListStore.toggleCollapsed(context, sectionId) },
                 offlineCount = offline.size,
                 onHideOffline = { DeviceListStore.hide(context, offline.map { it.StableID }) },
