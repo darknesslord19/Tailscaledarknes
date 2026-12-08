@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.theme
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.luminance
@@ -46,6 +47,7 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 fun AppTheme(content: @Composable() () -> Unit) {
   val context = LocalContext.current
   AppearanceStore.load(context)
+  NamePrivacy.load(context)
   val useDarkTheme =
       when (AppearanceStore.mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()

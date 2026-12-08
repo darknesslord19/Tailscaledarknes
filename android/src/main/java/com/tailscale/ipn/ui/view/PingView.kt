@@ -4,6 +4,7 @@
 package com.tailscale.ipn.ui.view
 
 // TODO(angott): must mention usage of com.patrykandpatrick.vico library in LICENSES
+import com.tailscale.ipn.ui.util.NamePrivacy
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -104,7 +105,7 @@ fun PingView(model: PingViewModel = viewModel()) {
     Row {
       Column {
         Text(
-            stringResource(R.string.pinging_node_name, peer?.ComputedName ?: "???"),
+            stringResource(R.string.pinging_node_name, NamePrivacy.device(peer?.ComputedName ?: "???")),
             fontStyle = MaterialTheme.typography.titleLarge.fontStyle,
             fontWeight = FontWeight.Bold,
         )

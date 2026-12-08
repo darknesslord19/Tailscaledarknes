@@ -9,51 +9,113 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class NameMode {
-  NORMAL,
   MASKED,
   HIDDEN,
   CUSTOM,
 }
 
-/** How the user's own name and address are shown, for example before taking a screenshot. */
+/**
+ * Privacy mode, switched on before taking a screenshot. It only changes what is drawn; copying an
+ * address still copies the real one.
+ */
 object NamePrivacy {
   private const val PREFS = "name_privacy"
+  private const val ACTIVE = "active"
   private const val MODE = "mode"
   private const val FAKE = "fake_name"
+  private const val ADDRESSES = "hide_addresses"
+  private const val DEVICES = "hide_device_names"
+  private const val PICTURE = "hide_picture"
   private var loaded = false
 
-  var mode by mutableStateOf(NameMode.NORMAL)
+  var active by mutableStateOf(false)
+    private set
+
+  var mode by mutableStateOf(NameMode.MASKED)
     private set
 
   var fakeName by mutableStateOf("")
     private set
 
+  var hideAddresses by mutableStateOf(true)
+    private set
+
+  var hideDeviceNames by mutableStateOf(true)
+    private set
+
+  var hidePicture by mutableStateOf(true)
+    private set
+
+  val pictureHidden: Boolean
+    get() = active && hidePicture
+
   fun load(context: Context) {
     if (loaded) return
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    mode = NameMode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: mode
+    val storedMode = prefs.getString(MODE, null)
+    mode = NameMode.entries.firstOrNull { it.name == storedMode } ?: mode
+    // An earlier version had no switch; any mode other than NORMAL meant the name was hidden.
+    active = prefs.getBoolean(ACTIVE, storedMode != null && storedMode != "NORMAL")
     fakeName = prefs.getString(FAKE, null) ?: ""
+    hideAddresses = prefs.getBoolean(ADDRESSES, true)
+    hideDeviceNames = prefs.getBoolean(DEVICES, true)
+    hidePicture = prefs.getBoolean(PICTURE, true)
     loaded = true
   }
 
-  fun set(context: Context, newMode: NameMode, newFakeName: String) {
+  fun toggle(context: Context) {
+    active = !active
+    save(context)
+  }
+
+  fun set(
+      context: Context,
+      newMode: NameMode,
+      newFakeName: String,
+      newHideAddresses: Boolean,
+      newHideDeviceNames: Boolean,
+      newHidePicture: Boolean,
+  ) {
     mode = newMode
-    fakeName = newFakeName.trim()
+    fakeName = newFakeName
+    hideAddresses = newHideAddresses
+    hideDeviceNames = newHideDeviceNames
+    hidePicture = newHidePicture
+    save(context)
+  }
+
+  private fun save(context: Context) {
     context
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .edit()
+        .putBoolean(ACTIVE, active)
         .putString(MODE, mode.name)
         .putString(FAKE, fakeName)
+        .putBoolean(ADDRESSES, hideAddresses)
+        .putBoolean(DEVICES, hideDeviceNames)
+        .putBoolean(PICTURE, hidePicture)
         .apply()
   }
 
-  /** The text to show in place of [real], following the chosen mode. */
+  /** A person's or account's name. Empty when names are hidden completely. */
   fun display(real: String): String =
-      when (mode) {
-        NameMode.NORMAL -> real
-        NameMode.MASKED -> mask(real)
-        NameMode.HIDDEN -> ""
-        NameMode.CUSTOM -> fakeName.ifEmpty { mask(real) }
+      if (!active) real
+      else
+          when (mode) {
+            NameMode.MASKED -> mask(real)
+            NameMode.HIDDEN -> ""
+            NameMode.CUSTOM -> fakeName.trim().ifEmpty { mask(real) }
+          }
+
+  fun device(real: String): String = if (active && hideDeviceNames) mask(real) else real
+
+  /** An IPv4, IPv6 or MagicDNS address. */
+  fun address(real: String): String =
+      when {
+        !active || !hideAddresses || real.isEmpty() -> real
+        real.contains(':') -> real.substringBefore(':') + ":••••:••••"
+        real.all { it.isDigit() || it == '.' } -> real.substringBefore('.') + ".•••.•••.•••"
+        else -> if (real.trimEnd('.').endsWith(".ts.net")) "•••••.ts.net" else "•••••"
       }
 
   /** "Ada Lovelace" becomes "A** L*******"; an email address keeps only its domain readable. */

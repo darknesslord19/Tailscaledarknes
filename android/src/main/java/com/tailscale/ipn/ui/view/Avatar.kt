@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -77,7 +78,7 @@ fun Avatar(
         modifier = Modifier.size(size.dp).clip(CircleShape),
     ) {
       // Always display the default icon as a background layer
-      if (!isIconLoaded.value) {
+      if (NamePrivacy.pictureHidden || !isIconLoaded.value) {
         Icon(
             imageVector = Icons.Default.Person,
             contentDescription = stringResource(R.string.settings_title),
@@ -91,7 +92,7 @@ fun Avatar(
       }
 
       // Overlay the profile picture if available
-      profile?.UserProfile?.ProfilePicURL?.let { url ->
+      profile?.UserProfile?.ProfilePicURL?.takeUnless { NamePrivacy.pictureHidden }?.let { url ->
         AsyncImage(
             model = url,
             modifier = Modifier.size(size.dp).clip(CircleShape),

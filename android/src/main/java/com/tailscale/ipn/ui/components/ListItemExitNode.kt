@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.components
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.clickable
@@ -52,7 +53,10 @@ fun ListItemExitNode(
             },
         leadingContent = leadingContent,
         headlineContent = {
-          Text(node.city.ifEmpty { node.label }, style = MaterialTheme.typography.bodyMedium)
+          // The "None" entry has no id and Mullvad servers are not the user's devices.
+          val label =
+              if (node.id == null || node.mullvad) node.label else NamePrivacy.device(node.label)
+          Text(node.city.ifEmpty { label }, style = MaterialTheme.typography.bodyMedium)
         },
         supportingContent = {
           val text = if (!online) stringResource(R.string.offline) else subtitle

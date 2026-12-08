@@ -46,7 +46,7 @@ fun DeviceSectionHeader(
   var menuOpen by remember { mutableStateOf(false) }
   var showNameDialog by remember { mutableStateOf(false) }
   val uriHandler = LocalUriHandler.current
-  if (showNameDialog) NamePrivacyDialog(onDismiss = { showNameDialog = false })
+  if (showNameDialog) NamePrivacySheet(onDismiss = { showNameDialog = false })
 
   Row(
       modifier =
@@ -75,7 +75,7 @@ fun DeviceSectionHeader(
       }
       DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.name_privacy_title)) },
+            text = { Text(stringResource(R.string.privacy_settings)) },
             onClick = {
               menuOpen = false
               showNameDialog = true

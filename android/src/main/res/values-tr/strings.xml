@@ -405,11 +405,15 @@
     <string name="delete_in_admin_console">Yönetim konsolunda sil</string>
     <string name="hide_from_list">Listeden kaldır</string>
     <string name="restore_hidden_devices">Geri getir (%1$d)</string>
-    <string name="name_privacy_title">Adımı gizle</string>
-    <string name="name_mode_normal">Gerçek adı göster</string>
     <string name="name_mode_masked">Yıldızla maskele</string>
     <string name="name_mode_hidden">Tamamen gizle</string>
     <string name="name_mode_custom">Takma ad yaz</string>
     <string name="fake_name_label">Görünecek ad</string>
     <string name="devices_section_title">Cihazlar</string>
+    <string name="privacy_mode">Gizlilik modu</string>
+    <string name="privacy_settings">Gizlilik ayarları</string>
+    <string name="privacy_sheet_title">Gizlilik modunda neler gizlensin?</string>
+    <string name="hide_addresses">IP adresleri</string>
+    <string name="hide_device_names">Cihaz adları</string>
+    <string name="hide_picture">Profil resmi</string>
 </resources>

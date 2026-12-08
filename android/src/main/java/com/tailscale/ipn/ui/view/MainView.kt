@@ -178,12 +178,15 @@ fun MainView(
         if (!isAndroidTV()) {
           ConnectionCard(
               style = AppearanceStore.cardStyle,
-              deviceName = netmap?.SelfNode?.displayName,
+              deviceName = netmap?.SelfNode?.displayName?.let { NamePrivacy.device(it) },
               // This device is not listed in Peers, so it is counted separately.
               onlineCount = (netmap?.Peers?.count { it.Online == true } ?: 0) + 1,
               deviceCount = (netmap?.Peers?.size ?: 0) + 1,
               state = stateStr,
-              tailnet = user?.NetworkProfile?.tailnetNameForDisplay()?.let { NamePrivacy.display(it) },
+              tailnet =
+                  user?.NetworkProfile?.tailnetNameForDisplay()?.let {
+                    NamePrivacy.display(it).ifEmpty { null }
+                  },
               isOn = isOn,
               enabled = !disableToggle.value && !isToggleInProgress,
               address =
@@ -202,14 +205,20 @@ fun MainView(
                 }
               },
               account = {
-                user?.let {
-                  Avatar(
-                      profile = it,
-                      size = 36,
-                      isTv = false,
-                      { navigation.onNavigateToSettings() },
-                      isFocusable = true,
-                  )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  PrivacyButton()
+                  user?.let {
+                    Avatar(
+                        profile = it,
+                        size = 36,
+                        isTv = false,
+                        { navigation.onNavigateToSettings() },
+                        isFocusable = true,
+                    )
+                  }
                 }
               },
           )
@@ -395,7 +404,11 @@ private fun ExitNodeStatus(navAction: () -> Unit, viewModel: MainViewModel) {
   // don't have an active node.
   val chosenExitNodeId = prefs.activeExitNodeID ?: prefs.selectedExitNodeID
   val exitNodePeer = chosenExitNodeId?.let { id -> netmap?.Peers?.find { it.StableID == id } }
-  val name = exitNodePeer?.exitNodeName
+  val name =
+      exitNodePeer?.let {
+        if (it.Name.endsWith(".mullvad.ts.net.")) it.exitNodeName
+        else NamePrivacy.device(it.exitNodeName)
+      }
 
   Box(
       modifier =
@@ -638,7 +651,10 @@ fun ConnectView(
               buildAnnotatedString {
                 append(stringResource(id = R.string.connect_to_tailnet_prefix))
                 pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                append(NamePrivacy.display(user.NetworkProfile?.tailnetNameForDisplay() ?: ""))
+                append(
+                    NamePrivacy.display(user.NetworkProfile?.tailnetNameForDisplay() ?: "")
+                        .ifEmpty { "Tailscale" }
+                )
                 pop()
                 append(stringResource(id = R.string.connect_to_tailnet_suffix))
               },
@@ -940,19 +956,7 @@ fun PeerList(
         } else {
           stickyHeader(key = "section_$sectionId") {
             val offline = peerSet.nodes.filter { !it.connectedOrSelfNode(netmap) }
-            // The pinned section has a fixed title; the others are people's names. A made-up
-            // name applies to the user's own section, other people's names are masked.
-            val realTitle = peerSet.sectionTitle()
-            val title =
-                when {
-                  peerSet.isFavorite -> realTitle
-                  NamePrivacy.mode == NameMode.CUSTOM && peerSet.id != self?.User ->
-                      NamePrivacy.mask(realTitle)
-                  else ->
-                      NamePrivacy.display(realTitle).ifEmpty {
-                        stringResource(R.string.devices_section_title)
-                      }
-                }
+            val title = peerSet.privateTitle(self?.User)
             DeviceSectionHeader(
                 title = title,
                 count = peerSet.nodes.size,
@@ -996,7 +1000,7 @@ fun PeerList(
                               )
                   )
                   Text(
-                      text = peer.displayName,
+                      text = NamePrivacy.device(peer.displayName),
                       style = MaterialTheme.typography.titleMedium,
                   )
                   if (expandedPeer?.StableID == peer.StableID) {
@@ -1016,7 +1020,8 @@ fun PeerList(
               },
               supportingContent = {
                 Text(
-                    text = peer.Addresses?.first()?.split("/")?.first() ?: "",
+                    text =
+                        NamePrivacy.address(peer.Addresses?.first()?.split("/")?.first() ?: ""),
                     style =
                         MaterialTheme.typography.bodyMedium.copy(
                             lineHeight = MaterialTheme.typography.titleMedium.lineHeight
@@ -1148,13 +1153,28 @@ fun PeerSet.sectionTitle(): String =
     if (isFavorite) stringResource(id = R.string.pinned_devices)
     else title ?: stringResource(id = R.string.unknown_user)
 
+/**
+ * The section title as shown in privacy mode. The pinned section has a fixed title; the others are
+ * people's names. A made-up name applies to the user's own section, other names are masked.
+ */
+@Composable
+fun PeerSet.privateTitle(selfUser: Long?): String {
+  val real = sectionTitle()
+  return when {
+    isFavorite -> real
+    NamePrivacy.active && NamePrivacy.mode == NameMode.CUSTOM && id != selfUser ->
+        NamePrivacy.mask(real)
+    else -> NamePrivacy.display(real).ifEmpty { stringResource(R.string.devices_section_title) }
+  }
+}
+
 @Composable
 fun NodesSectionHeader(peerSet: PeerSet) {
   Spacer(
       Modifier.height(8.dp).fillMaxSize().background(color = MaterialTheme.colorScheme.background)
   )
   Lists.LargeTitle(
-      peerSet.sectionTitle(),
+      peerSet.privateTitle(null),
       bottomPadding = 8.dp,
       focusable = isAndroidTV(),
       backgroundColor = MaterialTheme.colorScheme.background,

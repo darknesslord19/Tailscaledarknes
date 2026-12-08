@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,9 @@ fun PeerView(
     peer: Tailcfg.Node,
     selfPeer: String? = null,
     stateVal: Ipn.State? = null,
-    subtitle: () -> String = { peer.primaryIPv4Address ?: peer.primaryIPv6Address ?: "" },
+    subtitle: () -> String = {
+      NamePrivacy.address(peer.primaryIPv4Address ?: peer.primaryIPv6Address ?: "")
+    },
     onClick: (Tailcfg.Node) -> Unit = {},
     trailingContent: @Composable () -> Unit = {},
 ) {
@@ -55,7 +58,7 @@ fun PeerView(
           ) {}
           Spacer(modifier = Modifier.size(8.dp))
           Text(
-              text = peer.displayName,
+              text = NamePrivacy.device(peer.displayName),
               style = MaterialTheme.typography.titleMedium,
               color = textColor,
           )

@@ -477,11 +477,15 @@
     <string name="delete_in_admin_console">Delete in admin console</string>
     <string name="hide_from_list">Remove from list</string>
     <string name="restore_hidden_devices">Restore (%1$d)</string>
-    <string name="name_privacy_title">Hide my name</string>
-    <string name="name_mode_normal">Show real name</string>
     <string name="name_mode_masked">Mask with stars</string>
     <string name="name_mode_hidden">Hide completely</string>
     <string name="name_mode_custom">Use a made-up name</string>
     <string name="fake_name_label">Name to show</string>
     <string name="devices_section_title">Devices</string>
+    <string name="privacy_mode">Privacy mode</string>
+    <string name="privacy_settings">Privacy settings</string>
+    <string name="privacy_sheet_title">What should privacy mode hide?</string>
+    <string name="hide_addresses">IP addresses</string>
+    <string name="hide_device_names">Device names</string>
+    <string name="hide_picture">Profile picture</string>
 </resources>

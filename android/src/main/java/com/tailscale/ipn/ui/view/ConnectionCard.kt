@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import com.tailscale.ipn.ui.theme.on
 import com.tailscale.ipn.ui.theme.CardStyle
 import androidx.compose.ui.graphics.lerp
@@ -177,7 +178,7 @@ private fun StripCard(
           verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-            text = it,
+            text = NamePrivacy.address(it),
             color = MaterialTheme.colorScheme.onSurface,
             fontFamily = FontFamily.Monospace,
             modifier = Modifier.weight(1f),
@@ -249,7 +250,7 @@ private fun PassCard(
               style = MaterialTheme.typography.bodySmall,
           )
           Text(
-              text = it,
+              text = NamePrivacy.address(it),
               color = Color.White,
               fontFamily = FontFamily.Monospace,
               fontWeight = FontWeight.Bold,
@@ -395,7 +396,7 @@ private fun ClassicCard(
           verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-            text = it,
+            text = NamePrivacy.address(it),
             color = Color.White,
             fontFamily = FontFamily.Monospace,
             modifier = Modifier.weight(1f),

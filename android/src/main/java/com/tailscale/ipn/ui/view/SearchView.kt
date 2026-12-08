@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import com.tailscale.ipn.ui.theme.LocalDarkTheme
 import android.app.Activity
 import android.os.Build
@@ -223,14 +224,18 @@ fun SearchView(
                                         .background(onlineColor, RoundedCornerShape(50))
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text(peer.displayName)
+                            Text(NamePrivacy.device(peer.displayName))
                           }
                         }
                       },
                       supportingContent = {
                         Column {
-                          Text(peerSet.sectionTitle())
-                          Text(peer.Addresses?.firstOrNull()?.split("/")?.first() ?: "No IP")
+                          Text(peerSet.privateTitle(netmap?.SelfNode?.User))
+                          Text(
+                              NamePrivacy.address(
+                                  peer.Addresses?.firstOrNull()?.split("/")?.first() ?: "No IP"
+                              )
+                          )
                         }
                       },
                       modifier =

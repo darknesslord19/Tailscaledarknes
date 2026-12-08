@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.NamePrivacy
 import com.tailscale.ipn.ui.util.DisplayAddress
 import com.tailscale.ipn.ui.components.TextBadge
 import com.tailscale.ipn.ui.components.SectionTitle
@@ -138,7 +139,7 @@ private fun AddressRow(display: DisplayAddress, isTv: Boolean) {
         }
       },
       overlineContent = { Text(text = display.typeString) },
-      headlineContent = { Text(text = display.address) },
+      headlineContent = { Text(text = NamePrivacy.address(display.address)) },
       trailingContent = {
         // TODO: there is some overlap with other uses of clipboard, DRY
         if (!isTv) {
@@ -198,7 +199,7 @@ private fun DeviceCard(state: PeerDetailsUIState, startPing: () -> Unit, toggleP
       }
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = state.node.displayName,
+            text = NamePrivacy.device(state.node.displayName),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -276,12 +277,17 @@ private fun PeerDetailsScreen(
   Scaffold(
       topBar = {
         if (!isTv) {
-          Header(titleRes = R.string.device_details_title, onBack = onBack, isTv = false)
+          Header(
+              titleRes = R.string.device_details_title,
+              onBack = onBack,
+              isTv = false,
+              actions = { PrivacyButton() },
+          )
         } else Header(
             title = {
               Column {
                 Text(
-                    text = state.node.displayName,
+                    text = NamePrivacy.device(state.node.displayName),
                     style = MaterialTheme.typography.titleMedium.short,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
