@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.util.DeviceListStore
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AssistChip
 import com.tailscale.ipn.ui.theme.AppearanceStore
 import com.tailscale.ipn.ui.components.BottomBar
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -274,24 +277,26 @@ fun MainView(
             LaunchVpnPermissionIfNeeded(viewModel)
             PromptForMissingPermissions(viewModel)
 
-            if (showKeyExpiry) {
-              netmap?.let { ExpiryNotification(netmap = it, action = { viewModel.login() }) }
-            }
-            if (showExitNodePicker.value == ShowHide.Show) {
-              ExitNodeStatus(
-                  navAction = navigation.onNavigateToExitNodes,
-                  viewModel = viewModel,
-              )
-            }
             val pending by viewModel.pendingTaildrop.pendingItems.collectAsState()
-            if (pending.isNotEmpty()) {
-              TaildropBannerView(viewModel = viewModel.pendingTaildrop)
-            }
             PeerList(
                 viewModel = viewModel,
                 onNavigateToPeerDetails = navigation.onNavigateToPeerDetails,
                 onSearchBarClick = navigation.onNavigateToSearch,
                 onSearch = { viewModel.searchPeers(it) },
+                header = {
+                  if (showKeyExpiry) {
+                    netmap?.let { ExpiryNotification(netmap = it, action = { viewModel.login() }) }
+                  }
+                  if (showExitNodePicker.value == ShowHide.Show) {
+                    ExitNodeStatus(
+                        navAction = navigation.onNavigateToExitNodes,
+                        viewModel = viewModel,
+                    )
+                  }
+                  if (pending.isNotEmpty()) {
+                    TaildropBannerView(viewModel = viewModel.pendingTaildrop)
+                  }
+                },
             )
           }
           Ipn.State.NoState,
@@ -729,7 +734,11 @@ fun PeerList(
     onNavigateToPeerDetails: (Tailcfg.Node) -> Unit,
     onSearchBarClick: () -> Unit,
     onSearch: (String) -> Unit,
+    header: @Composable () -> Unit = {},
 ) {
+  val context = LocalContext.current
+  val uriHandler = LocalUriHandler.current
+  DeviceListStore.load(context)
   val focusManager = LocalFocusManager.current
   val peerList by viewModel.peers.collectAsState()
   val searchTermStr by viewModel.searchTerm.collectAsState()
@@ -790,89 +799,30 @@ fun PeerList(
     }
   }
 
+  // Searching looks through everything, including hidden devices and closed sections.
+  val searching = searchTermStr.isNotEmpty()
+  // A hidden device comes back on its own as soon as it is online again.
   val visiblePeers =
-      if (onlineOnly) {
-        peerList
-            .map { set ->
-              set.copy(
-                  nodes = set.nodes.filter { it.Online == true || it.StableID == self?.StableID }
-              )
-            }
-            .filter { it.nodes.isNotEmpty() }
-      } else {
-        peerList
-      }
+      peerList
+          .map { set ->
+            set.copy(
+                nodes =
+                    set.nodes
+                        .filter {
+                          val online = it.connectedOrSelfNode(netmap)
+                          (!onlineOnly || online) &&
+                              (searching || online || it.StableID !in DeviceListStore.hidden)
+                        }
+                        // Connected devices always come first.
+                        .sortedByDescending { it.connectedOrSelfNode(netmap) }
+            )
+          }
+          .filter { it.nodes.isNotEmpty() }
+          .sortedByDescending { it.isFavorite || it.id.toString() in DeviceListStore.starred }
+  val hiddenCount =
+      netmapPeers.count { it.Online != true && it.StableID in DeviceListStore.hidden }
 
   Column(modifier = Modifier.fillMaxSize()) {
-    if (enableSearch && FeatureFlags.isEnabled("enable_new_search")) {
-      Search(onSearchBarClick)
-    } else {
-      if (!isAndroidTV()) {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth().background(color = MaterialTheme.colorScheme.background)
-        ) {
-          OutlinedTextField(
-              modifier =
-                  Modifier.fillMaxWidth()
-                      .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
-                      .onFocusChanged { isSearchFocussed = it.isFocused },
-              singleLine = true,
-              shape = MaterialTheme.shapes.extraLarge,
-              colors = MaterialTheme.colorScheme.searchBarColors,
-              leadingIcon = {
-                Icon(imageVector = Icons.Outlined.Search, contentDescription = "search")
-              },
-              trailingIcon = {
-                if (isSearchFocussed) {
-                  IconButton(
-                      onClick = {
-                        focusManager.clearFocus()
-                        onSearch("")
-                      }
-                  ) {
-                    Icon(
-                        imageVector =
-                            if (searchTermStr.isEmpty()) Icons.Outlined.Close
-                            else Icons.Outlined.Clear,
-                        contentDescription = "clear search",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  }
-                }
-              },
-              placeholder = {
-                Text(
-                    text = stringResource(id = R.string.search),
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                )
-              },
-              value = searchTermStr,
-              onValueChange = { onSearch(it) },
-          )
-        }
-      }
-    }
-
-    if (!isAndroidTV()) {
-      Row(
-          modifier = Modifier.padding(horizontal = 16.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        FilterChip(
-            selected = !onlineOnly,
-            onClick = { onlineOnly = false },
-            label = { Text(stringResource(R.string.filter_all)) },
-        )
-        FilterChip(
-            selected = onlineOnly,
-            onClick = { onlineOnly = true },
-            label = { Text(stringResource(R.string.filter_online)) },
-        )
-      }
-    }
-
     // Peers display
     LazyColumn(
         modifier =
@@ -882,6 +832,84 @@ fun PeerList(
                 .background(color = MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
+      item(key = "list_top") {
+        header()
+          if (enableSearch && FeatureFlags.isEnabled("enable_new_search")) {
+            Search(onSearchBarClick)
+          } else {
+            if (!isAndroidTV()) {
+              Box(
+                  modifier =
+                      Modifier.fillMaxWidth().background(color = MaterialTheme.colorScheme.background)
+              ) {
+                OutlinedTextField(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 0.dp)
+                            .onFocusChanged { isSearchFocussed = it.isFocused },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = MaterialTheme.colorScheme.searchBarColors,
+                    leadingIcon = {
+                      Icon(imageVector = Icons.Outlined.Search, contentDescription = "search")
+                    },
+                    trailingIcon = {
+                      if (isSearchFocussed) {
+                        IconButton(
+                            onClick = {
+                              focusManager.clearFocus()
+                              onSearch("")
+                            }
+                        ) {
+                          Icon(
+                              imageVector =
+                                  if (searchTermStr.isEmpty()) Icons.Outlined.Close
+                                  else Icons.Outlined.Clear,
+                              contentDescription = "clear search",
+                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                          )
+                        }
+                      }
+                    },
+                    placeholder = {
+                      Text(
+                          text = stringResource(id = R.string.search),
+                          style = MaterialTheme.typography.bodyLarge,
+                          maxLines = 1,
+                      )
+                    },
+                    value = searchTermStr,
+                    onValueChange = { onSearch(it) },
+                )
+              }
+            }
+          }
+
+          if (!isAndroidTV()) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              FilterChip(
+                  selected = !onlineOnly,
+                  onClick = { onlineOnly = false },
+                  label = { Text(stringResource(R.string.filter_all)) },
+              )
+              FilterChip(
+                  selected = onlineOnly,
+                  onClick = { onlineOnly = true },
+                  label = { Text(stringResource(R.string.filter_online)) },
+              )
+              if (hiddenCount > 0) {
+                AssistChip(
+                    onClick = { DeviceListStore.restoreHidden(context) },
+                    label = { Text(stringResource(R.string.restore_hidden_devices, hiddenCount)) },
+                )
+              }
+            }
+          }
+      }
+
       // Handle case when no results are found
       if (showNoResults || (onlineOnly && visiblePeers.isEmpty())) {
         item {
@@ -902,12 +930,27 @@ fun PeerList(
 
       // Iterate over peer sets to display them
       visiblePeers.forEach { peerSet ->
+        val sectionId = peerSet.id.toString()
+        val collapsed = !searching && sectionId in DeviceListStore.collapsed
         if (isAndroidTV()) {
           item { NodesSectionHeader(peerSet = peerSet) }
         } else {
-          stickyHeader { NodesSectionHeader(peerSet = peerSet) }
+          stickyHeader(key = "section_$sectionId") {
+            val offline = peerSet.nodes.filter { !it.connectedOrSelfNode(netmap) }
+            DeviceSectionHeader(
+                title = peerSet.sectionTitle(),
+                count = peerSet.nodes.size,
+                starred = sectionId in DeviceListStore.starred,
+                collapsed = collapsed,
+                onToggleStar = { DeviceListStore.toggleStar(context, sectionId) },
+                onToggleCollapsed = { DeviceListStore.toggleCollapsed(context, sectionId) },
+                offlineCount = offline.size,
+                onHideOffline = { DeviceListStore.hide(context, offline.map { it.StableID }) },
+            )
+          }
         }
-        items(count = peerSet.nodes.size, key = { peerSet.nodes[it].StableID }) { index ->
+        val shown = if (collapsed && !isAndroidTV()) 0 else peerSet.nodes.size
+        items(count = shown, key = { peerSet.nodes[it].StableID }) { index ->
           val peer = peerSet.nodes[index]
           // Round only the outer corners so each section reads as one card.
           val top = if (index == 0) 20.dp else 0.dp
@@ -947,6 +990,12 @@ fun PeerList(
                         viewModel,
                         peer,
                         netmap,
+                        onHide =
+                            if (peer.connectedOrSelfNode(netmap)) null
+                            else {
+                              { DeviceListStore.hide(context, listOf(peer.StableID)) }
+                            },
+                        onDeleteInConsole = { uriHandler.openUri(peer.nodeAdminUrl) },
                     )
                   }
                 }
@@ -972,6 +1021,8 @@ fun DeviceDropdownMenu(
     viewModel: MainViewModel,
     peer: Tailcfg.Node,
     netmap: Netmap.NetworkMap?,
+    onHide: (() -> Unit)? = null,
+    onDeleteInConsole: (() -> Unit)? = null,
 ) {
   val localClipboardManager = LocalClipboardManager.current
   val favorites by viewModel.favorites.collectAsState()
@@ -1057,6 +1108,24 @@ fun DeviceDropdownMenu(
           viewModel.hidePeerDropdownMenu()
         },
     )
+    onHide?.let { hide ->
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.hide_from_list)) },
+          onClick = {
+            viewModel.hidePeerDropdownMenu()
+            hide()
+          },
+      )
+    }
+    onDeleteInConsole?.let { delete ->
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.delete_in_admin_console)) },
+          onClick = {
+            viewModel.hidePeerDropdownMenu()
+            delete()
+          },
+      )
+    }
   }
 }
 
