@@ -3,6 +3,9 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.components.SectionTitle
+import com.tailscale.ipn.ui.components.CardGroup
+import com.tailscale.ipn.ui.components.BottomBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -176,59 +179,66 @@ private fun SettingsScreen(
             onBack = nav.onNavigateBackHome,
             isTv = isTv,
         )
-      }
+      },
+      bottomBar = {
+        if (!isTv) {
+          BottomBar(isHome = false, onHome = nav.onNavigateBackHome, onSettings = {})
+        }
+      },
   ) { innerPadding ->
     Column(modifier = Modifier.padding(innerPadding).verticalScroll(rememberScrollState())) {
-      if (state.isVPNPrepared) {
-        UserView(
-            profile = state.user,
-            isTv = isTv,
-            actionState = UserActionState.NAV,
-            onClick = nav.onNavigateToUserSwitcher,
-        )
+      CardGroup {
+        if (state.isVPNPrepared) {
+          UserView(
+              profile = state.user,
+              isTv = isTv,
+              actionState = UserActionState.NAV,
+              onClick = nav.onNavigateToUserSwitcher,
+          )
       }
 
       if (state.isAdmin && !isTv) {
         Lists.ItemDivider()
         AdminTextView(openAdmin)
       }
+      }
+      SectionTitle(stringResource(R.string.section_network))
+      CardGroup {
+        ListItemText(
+            R.string.dns_settings,
+            subtitle =
+                state.corpDNSEnabled?.let {
+                  stringResource(
+                      if (it) R.string.using_tailscale_dns else R.string.not_using_tailscale_dns
+                  )
+                },
+            onClick = nav.onNavigateToDNSSettings,
+        )
 
-      Lists.SectionDivider()
-      ListItemText(
-          R.string.dns_settings,
-          subtitle =
-              state.corpDNSEnabled?.let {
-                stringResource(
-                    if (it) R.string.using_tailscale_dns else R.string.not_using_tailscale_dns
-                )
-              },
-          onClick = nav.onNavigateToDNSSettings,
-      )
-
-      Lists.ItemDivider()
-      ListItemText(
-          R.string.split_tunneling,
-          subtitle = stringResource(R.string.filter_apps_allowed_to_access_tailscale),
-          onClick = nav.onNavigateToSplitTunneling,
-      )
-
-      if (state.showTailnetLock) {
         Lists.ItemDivider()
         ListItemText(
-            R.string.tailnet_lock,
-            subtitle =
-                state.tailnetLockEnabled?.let {
-                  stringResource(if (it) R.string.enabled else R.string.disabled)
-                },
-            onClick = nav.onNavigateToTailnetLock,
+            R.string.split_tunneling,
+            subtitle = stringResource(R.string.filter_apps_allowed_to_access_tailscale),
+            onClick = nav.onNavigateToSplitTunneling,
         )
+        if (state.showSubnetRouting) {
+          Lists.ItemDivider()
+          ListItemText(R.string.subnet_routing, onClick = nav.onNavigateToSubnetRouting)
       }
-      if (state.showSubnetRouting) {
-        Lists.ItemDivider()
-        ListItemText(R.string.subnet_routing, onClick = nav.onNavigateToSubnetRouting)
       }
-
-      Lists.ItemDivider()
+      SectionTitle(stringResource(R.string.section_privacy))
+      CardGroup {
+        if (state.showTailnetLock) {
+          ListItemText(
+              R.string.tailnet_lock,
+              subtitle =
+                  state.tailnetLockEnabled?.let {
+                    stringResource(if (it) R.string.enabled else R.string.disabled)
+                  },
+              onClick = nav.onNavigateToTailnetLock,
+          )
+      }
+      if (state.showTailnetLock) Lists.ItemDivider()
       ListItemSwitch(
           R.string.client_remote_logging_enabled,
           subtitle =
@@ -259,23 +269,24 @@ private fun SettingsScreen(
             onClick = nav.onNavigateToManagedBy,
         )
       }
+      }
+      SectionTitle(stringResource(R.string.section_app))
+      CardGroup {
+        ListItemText(R.string.bug_report, onClick = nav.onNavigateToBugReport)
 
-      Lists.SectionDivider()
-      ListItemText(R.string.bug_report, onClick = nav.onNavigateToBugReport)
-
-      Lists.ItemDivider()
-      ListItemText(
-          R.string.about_tailscale,
-          subtitle = "${stringResource(id = R.string.version)} ${state.appVersion}",
-          onClick = nav.onNavigateToAbout,
-      )
-
+        Lists.ItemDivider()
+        ListItemText(
+            R.string.about_tailscale,
+            subtitle = "${stringResource(id = R.string.version)} ${state.appVersion}",
+            onClick = nav.onNavigateToAbout,
+        )
+      }
       // TODO: put a heading for the debug section
       if (state.isDebugBuild) {
-        Lists.SectionDivider()
-        Lists.MutedHeader(text = stringResource(R.string.internal_debug_options))
-        ListItemText(R.string.mdm_settings, onClick = nav.onNavigateToMDMSettings)
+        SectionTitle(stringResource(R.string.internal_debug_options))
+        CardGroup { ListItemText(R.string.mdm_settings, onClick = nav.onNavigateToMDMSettings) }
       }
+      AppearanceSection()
     }
   }
 }

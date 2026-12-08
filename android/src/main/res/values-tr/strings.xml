@@ -341,4 +341,46 @@
     <string name="shortcut_connect_long">Tailscale\'e bağlan</string>
     <string name="shortcut_disconnect_short">Bağlantıyı kes</string>
     <string name="shortcut_disconnect_long">Tailscale bağlantısını kes</string>
+
+    <!-- Appearance and navigation -->
+    <string name="nav_home">Ana ekran</string>
+    <string name="filter_all">Tümü</string>
+    <string name="filter_online">Çevrimiçi</string>
+    <string name="section_network">Ağ</string>
+    <string name="section_privacy">Gizlilik ve güvenlik</string>
+    <string name="section_app">Uygulama</string>
+    <string name="theme_mode_title">Görünüm</string>
+    <string name="theme_color_title">Tema rengi</string>
+    <string name="theme_mode_system">Sistem</string>
+    <string name="theme_mode_light">Açık</string>
+    <string name="theme_mode_dark">Koyu</string>
+    <string name="accent_petrol">Petrol</string>
+    <string name="accent_purple">Mor</string>
+    <string name="accent_red">Kırmızı</string>
+    <string name="accent_green">Yeşil</string>
+    <string name="accent_blue">Mavi</string>
+    <string name="accent_orange">Turuncu</string>
+    <string name="accent_camel">Deve tüyü</string>
+    <string name="accent_dark_black">Dark Black</string>
+    <string name="accent_grey">Gri</string>
+    <string name="accent_gold">Altın</string>
+    <string name="accent_silver">Gümüş</string>
+    <string name="accent_monet">Monet (sistem)</string>
+    <string name="accent_night">Gece</string>
+    <string name="accent_ocean">Okyanus</string>
+    <string name="accent_emerald">Zümrüt</string>
+    <string name="accent_rose">Gül</string>
+    <string name="accent_lavender">Lavanta</string>
+    <string name="accent_sunset">Gün batımı</string>
+    <string name="accent_copper">Bakır</string>
+    <string name="accent_burgundy">Bordo</string>
+    <string name="accent_forest">Orman</string>
+    <string name="accent_ice">Buz</string>
+    <string name="accent_mint">Nane</string>
+    <string name="accent_ink">Mürekkep</string>
+    <string name="accent_amber">Kehribar</string>
+    <string name="accent_peach">Şeftali</string>
+    <string name="accent_earth">Toprak</string>
+    <string name="accent_cyber">Siber</string>
+    <string name="accent_aurora">Kuzey ışığı</string>
 </resources>

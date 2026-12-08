@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.theme.LocalDarkTheme
 import android.app.Activity
 import android.os.Build
 import android.window.OnBackInvokedCallback
@@ -10,7 +11,6 @@ import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,7 +87,7 @@ fun SearchView(
   val listState = rememberLazyListState()
 
   val noResultsBackground =
-      if (isSystemInDarkTheme()) {
+      if (LocalDarkTheme.current) {
         MaterialTheme.colorScheme.surface // color for dark mode
       } else {
         MaterialTheme.colorScheme.surfaceContainer // color for light mode

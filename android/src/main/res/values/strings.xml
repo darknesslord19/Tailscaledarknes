@@ -413,4 +413,46 @@
     <string name="shortcut_disconnect_short">Disconnect</string>
     <string name="shortcut_disconnect_long">Disconnect from Tailscale</string>
 
+
+    <!-- Appearance and navigation -->
+    <string name="nav_home">Home</string>
+    <string name="filter_all">All</string>
+    <string name="filter_online">Online</string>
+    <string name="section_network">Network</string>
+    <string name="section_privacy">Privacy and security</string>
+    <string name="section_app">App</string>
+    <string name="theme_mode_title">Appearance</string>
+    <string name="theme_color_title">Theme color</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="accent_petrol">Petrol</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_camel">Camel</string>
+    <string name="accent_dark_black">Dark Black</string>
+    <string name="accent_grey">Grey</string>
+    <string name="accent_gold">Gold</string>
+    <string name="accent_silver">Silver</string>
+    <string name="accent_monet">Monet (system)</string>
+    <string name="accent_night">Night</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_emerald">Emerald</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_lavender">Lavender</string>
+    <string name="accent_sunset">Sunset</string>
+    <string name="accent_copper">Copper</string>
+    <string name="accent_burgundy">Burgundy</string>
+    <string name="accent_forest">Forest</string>
+    <string name="accent_ice">Ice</string>
+    <string name="accent_mint">Mint</string>
+    <string name="accent_ink">Ink</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_peach">Peach</string>
+    <string name="accent_earth">Earth</string>
+    <string name="accent_cyber">Cyber</string>
+    <string name="accent_aurora">Aurora</string>
 </resources>

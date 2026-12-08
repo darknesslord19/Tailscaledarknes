@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package com.tailscale.ipn.ui.view
 
+import com.tailscale.ipn.ui.components.BottomBar
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -110,7 +114,6 @@ import com.tailscale.ipn.ui.util.Lists
 import com.tailscale.ipn.ui.util.LoadingIndicator
 import com.tailscale.ipn.ui.util.PeerSet
 import com.tailscale.ipn.ui.util.PeerSet.Companion.FAVORITES_ID
-import com.tailscale.ipn.ui.util.itemsWithDividers
 import com.tailscale.ipn.ui.util.set
 import com.tailscale.ipn.ui.viewModel.AppViewModel
 import com.tailscale.ipn.ui.viewModel.IpnViewModel.NodeState
@@ -138,9 +141,17 @@ fun MainView(
   val healthIcon by viewModel.healthIcon.collectAsState()
 
   LoadingIndicator.Wrap {
-    Scaffold(contentWindowInsets = WindowInsets.statusBars) { paddingInsets ->
+    Scaffold(
+        contentWindowInsets = WindowInsets.statusBars,
+        bottomBar = {
+          if (!isAndroidTV()) {
+            BottomBar(isHome = true, onHome = {}, onSettings = navigation.onNavigateToSettings)
+          }
+        },
+    ) { paddingInsets ->
       Column(
-          modifier = Modifier.fillMaxWidth().padding(paddingInsets),
+          modifier =
+              Modifier.fillMaxWidth().padding(paddingInsets).consumeWindowInsets(paddingInsets),
           verticalArrangement = Arrangement.Center,
       ) {
         val isPrepared by viewModel.isVpnPrepared.collectAsState()
@@ -156,7 +167,41 @@ fun MainView(
         val showKeyExpiry by viewModel.showExpiry.collectAsState()
 
         val hideHeader = (isAndroidTV() && state == Ipn.State.NeedsLogin)
-        ListItem(
+        // TV keeps the compact header, which is built for D-pad focus.
+        if (!isAndroidTV()) {
+          ConnectionCard(
+              state = stateStr,
+              tailnet = user?.NetworkProfile?.tailnetNameForDisplay(),
+              isOn = isOn,
+              enabled = !disableToggle.value && !isToggleInProgress,
+              address =
+                  if (state == Ipn.State.Running) netmap?.SelfNode?.primaryIPv4Address else null,
+              onToggle = { desiredState -> viewModel.toggleVpn(desiredState) },
+              healthIcon = {
+                healthIcon?.let {
+                  IconButton(onClick = { navigation.onNavigateToHealth() }) {
+                    Icon(
+                        painterResource(id = it),
+                        contentDescription = stringResource(R.string.health_warnings),
+                        modifier = Modifier.size(20.dp),
+                        tint = Color(0xFFFFB4A9),
+                    )
+                  }
+                }
+              },
+              account = {
+                user?.let {
+                  Avatar(
+                      profile = it,
+                      size = 36,
+                      isTv = false,
+                      { navigation.onNavigateToSettings() },
+                      isFocusable = true,
+                  )
+                }
+              },
+          )
+        } else ListItem(
             colors = MaterialTheme.colorScheme.surfaceContainerListItem,
             leadingContent = {
               if (!hideHeader) {
@@ -346,7 +391,7 @@ private fun ExitNodeStatus(navAction: () -> Unit, viewModel: MainViewModel) {
       Box(
           modifier =
               Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 16.dp)
-                  .clip(shape = RoundedCornerShape(10.dp, 10.dp, 10.dp, 10.dp))
+                  .clip(shape = MaterialTheme.shapes.large)
                   .background(MaterialTheme.colorScheme.customErrorContainer)
                   .fillMaxWidth()
                   .align(Alignment.TopCenter)
@@ -368,7 +413,7 @@ private fun ExitNodeStatus(navAction: () -> Unit, viewModel: MainViewModel) {
     Box(
         modifier =
             Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
-                .clip(shape = RoundedCornerShape(10.dp, 10.dp, 10.dp, 10.dp))
+                .clip(shape = MaterialTheme.shapes.large)
                 .fillMaxWidth()
     ) {
       ListItem(
@@ -689,6 +734,7 @@ fun PeerList(
   }
   var isSearchFocussed by remember { mutableStateOf(false) }
   var isListFocussed by remember { mutableStateOf(false) }
+  var onlineOnly by rememberSaveable { mutableStateOf(false) }
 
   // Restrict search to devices running API 33+ (see https://github.com/tailscale/corp/issues/27375)
   val enableSearch = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -738,13 +784,27 @@ fun PeerList(
     }
   }
 
+  val visiblePeers =
+      if (onlineOnly) {
+        peerList
+            .map { set ->
+              set.copy(
+                  nodes = set.nodes.filter { it.Online == true || it.StableID == self?.StableID }
+              )
+            }
+            .filter { it.nodes.isNotEmpty() }
+      } else {
+        peerList
+      }
+
   Column(modifier = Modifier.fillMaxSize()) {
     if (enableSearch && FeatureFlags.isEnabled("enable_new_search")) {
       Search(onSearchBarClick)
     } else {
       if (!isAndroidTV()) {
         Box(
-            modifier = Modifier.fillMaxWidth().background(color = MaterialTheme.colorScheme.surface)
+            modifier =
+                Modifier.fillMaxWidth().background(color = MaterialTheme.colorScheme.background)
         ) {
           OutlinedTextField(
               modifier =
@@ -789,23 +849,41 @@ fun PeerList(
       }
     }
 
+    if (!isAndroidTV()) {
+      Row(
+          modifier = Modifier.padding(horizontal = 16.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        FilterChip(
+            selected = !onlineOnly,
+            onClick = { onlineOnly = false },
+            label = { Text(stringResource(R.string.filter_all)) },
+        )
+        FilterChip(
+            selected = onlineOnly,
+            onClick = { onlineOnly = true },
+            label = { Text(stringResource(R.string.filter_online)) },
+        )
+      }
+    }
+
     // Peers display
     LazyColumn(
         modifier =
             Modifier.fillMaxWidth()
                 .weight(1f) // LazyColumn gets the remaining vertical space
                 .onFocusChanged { isListFocussed = it.isFocused }
-                .background(color = MaterialTheme.colorScheme.surface)
+                .background(color = MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
       // Handle case when no results are found
-      if (showNoResults) {
+      if (showNoResults || (onlineOnly && visiblePeers.isEmpty())) {
         item {
           Spacer(
               Modifier.height(16.dp)
                   .fillMaxSize()
                   .focusable(false)
-                  .background(color = MaterialTheme.colorScheme.surface)
+                  .background(color = MaterialTheme.colorScheme.background)
           )
           Lists.LargeTitle(
               stringResource(id = R.string.no_results),
@@ -817,19 +895,25 @@ fun PeerList(
       }
 
       // Iterate over peer sets to display them
-      peerList.forEachIndexed { idx, peerSet ->
-        if (idx != 0) {
-          item(key = "user_divider_${peerSet.id}") { Lists.ItemDivider() }
-        }
+      visiblePeers.forEach { peerSet ->
         if (isAndroidTV()) {
           item { NodesSectionHeader(peerSet = peerSet) }
         } else {
           stickyHeader { NodesSectionHeader(peerSet = peerSet) }
         }
-        itemsWithDividers(peerSet.nodes, key = { it.StableID }) { peer ->
+        items(count = peerSet.nodes.size, key = { peerSet.nodes[it].StableID }) { index ->
+          val peer = peerSet.nodes[index]
+          // Round only the outer corners so each section reads as one card.
+          val top = if (index == 0) 20.dp else 0.dp
+          val bottom = if (index == peerSet.nodes.lastIndex) 20.dp else 0.dp
+          if (index > 0) {
+            Box(Modifier.padding(horizontal = 16.dp)) { Lists.ItemDivider() }
+          }
           ListItem(
               modifier =
-                  Modifier.combinedClickable(
+                  Modifier.padding(horizontal = 16.dp)
+                      .clip(RoundedCornerShape(top, top, bottom, bottom))
+                      .combinedClickable(
                       onClick = { onNavigateToPeerDetails(peer) },
                       onLongClick = { viewModel.expandedMenuPeer.set(peer) },
                   ),
@@ -977,12 +1061,15 @@ fun PeerSet.sectionTitle(): String =
 
 @Composable
 fun NodesSectionHeader(peerSet: PeerSet) {
-  Spacer(Modifier.height(16.dp).fillMaxSize().background(color = MaterialTheme.colorScheme.surface))
+  Spacer(
+      Modifier.height(8.dp).fillMaxSize().background(color = MaterialTheme.colorScheme.background)
+  )
   Lists.LargeTitle(
       peerSet.sectionTitle(),
       bottomPadding = 8.dp,
       focusable = isAndroidTV(),
-      style = MaterialTheme.typography.titleLarge,
+      backgroundColor = MaterialTheme.colorScheme.background,
+      style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.SemiBold,
       leadingIcon =
           if (peerSet.isFavorite) {
@@ -1013,7 +1100,7 @@ fun ExpiryNotification(netmap: Netmap.NetworkMap, action: () -> Unit = {}) {
     Box(
         modifier =
             Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-                .clip(shape = RoundedCornerShape(10.dp, 10.dp, 10.dp, 10.dp))
+                .clip(shape = MaterialTheme.shapes.large)
                 .fillMaxWidth()
     ) {
       ListItem(
@@ -1055,13 +1142,13 @@ fun PromptForMissingPermissions(viewModel: MainViewModel) {
 @Composable
 fun Search(
     onSearchBarClick: () -> Unit, // Callback for navigating to SearchView
-    backgroundColor: Color = MaterialTheme.colorScheme.background, // Default background color
+    backgroundColor: Color = MaterialTheme.colorScheme.surface, // Default background color
 ) {
   // Prevent multiple taps
   var isNavigating by remember { mutableStateOf(false) }
   Box(
       modifier =
-          Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(top = 8.dp)
+          Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 8.dp)
   ) {
     Box(
         modifier =
